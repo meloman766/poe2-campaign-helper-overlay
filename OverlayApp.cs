@@ -320,7 +320,24 @@ namespace CampaignHelperOverlay
 
             var rightEdge = ImGui.GetWindowWidth() - style.WindowPadding.X;
             var collapse = new Vector2(16f, button.Y);
-            ImGui.SameLine(Math.Max(rightEdge - button.X - collapse.X - 4f, ImGui.GetCursorPosX() + 8f));
+            var close = new Vector2(16f, button.Y);
+            ImGui.SameLine(Math.Max(rightEdge - button.X - collapse.X - close.X - 8f, ImGui.GetCursorPosX() + 8f));
+
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.30f, 0.12f, 0.14f, 1f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.52f, 0.16f, 0.18f, 1f));
+            if (ImGui.Button("x##close", close))
+            {
+                Program.ExitApp();
+            }
+
+            ImGui.PopStyleColor(2);
+
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip("закрыть оверлей (или Ctrl+Alt+Q)");
+            }
+
+            ImGui.SameLine();
 
             ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.14f, 0.16f, 0.22f, 1f));
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.26f, 0.32f, 0.46f, 1f));

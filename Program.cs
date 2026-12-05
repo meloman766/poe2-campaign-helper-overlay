@@ -14,9 +14,14 @@ namespace CampaignHelperOverlay
     internal static class Program
     {
         private const int HotkeyId = 0xC0DE;
+        private const int HotkeyQuitId = 0xC0DF;
         private const uint ModControl = 0x0002;
         private const uint ModAlt = 0x0001;
         private const uint VkH = 0x48;
+        private const uint VkQ = 0x51;
+
+        /// <summary>Closes the application from the overlay thread.</summary>
+        public static void ExitApp() => Application.Exit();
 
         [STAThread]
         private static void Main(string[] args)
@@ -81,7 +86,7 @@ namespace CampaignHelperOverlay
                 menu.Items.Add("Показать / скрыть  (Ctrl+Alt+H)", null, (_, _) => this.Toggle());
                 menu.Items.Add("Скопировать regex", null, (_, _) => this.app.RequestRegex());
                 menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Выход", null, (_, _) => this.Close());
+                menu.Items.Add("Выход  (Ctrl+Alt+Q)", null, (_, _) => ExitApp());
 
                 this.tray = new NotifyIcon
                 {
@@ -92,21 +97,34 @@ namespace CampaignHelperOverlay
                 };
 
                 this.tray.DoubleClick += (_, _) => this.Toggle();
+                this.tray.ShowBalloonTip(
+                    5000,
+                    "CampaignHelperOverlay",
+                    "Ctrl+Alt+H — показать/скрыть, Ctrl+Alt+Q — закрыть, x в заголовке — тоже закрыть.",
+                    ToolTipIcon.Info);
             }
 
             protected override void OnHandleCreated(EventArgs e)
             {
                 base.OnHandleCreated(e);
                 RegisterHotKey(this.Handle, HotkeyId, ModControl | ModAlt, VkH);
+                RegisterHotKey(this.Handle, HotkeyQuitId, ModControl | ModAlt, VkQ);
             }
 
             protected override void WndProc(ref Message m)
             {
                 const int WmHotkey = 0x0312;
-                if (m.Msg == WmHotkey && m.WParam.ToInt32() == HotkeyId)
+                if (m.Msg == WmHotkey)
                 {
-                    this.Toggle();
-                    return;
+                    switch (m.WParam.ToInt32())
+                    {
+                        case HotkeyId:
+                            this.Toggle();
+                            return;
+                        case HotkeyQuitId:
+                            ExitApp();
+                            return;
+                    }
                 }
 
                 base.WndProc(ref m);
@@ -119,6 +137,7 @@ namespace CampaignHelperOverlay
                     this.tray.Visible = false;
                     this.tray.Dispose();
                     UnregisterHotKey(this.Handle, HotkeyId);
+                    UnregisterHotKey(this.Handle, HotkeyQuitId);
                 }
 
                 base.Dispose(disposing);
