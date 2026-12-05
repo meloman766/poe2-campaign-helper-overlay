@@ -16,10 +16,12 @@ namespace CampaignHelperOverlay
     {
         private const int HotkeyToggle = 0xC0DE;
         private const int HotkeyQuit = 0xC0DF;
+        private const int HotkeySettings = 0xC0E0;
         private const uint ModControl = 0x0002;
         private const uint ModAlt = 0x0001;
         private const uint VkH = 0x48;
         private const uint VkQ = 0x51;
+        private const uint VkS = 0x53;
 
         /// <summary>Closes the application from any thread.</summary>
         public static void ExitApp()
@@ -137,6 +139,7 @@ namespace CampaignHelperOverlay
 
                 var menu = new ContextMenuStrip();
                 menu.Items.Add("Показать / скрыть  (Ctrl+Alt+H)", null, (_, _) => this.Toggle());
+                menu.Items.Add("Настройки  (Ctrl+Alt+S)", null, (_, _) => this.app.ToggleSettings());
                 menu.Items.Add("Скопировать regex", null, (_, _) => this.app.RequestRegex());
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add("Выход  (Ctrl+Alt+Q)", null, (_, _) => Close());
@@ -156,7 +159,7 @@ namespace CampaignHelperOverlay
                     "Ctrl+Alt+H — показать/скрыть, Ctrl+Alt+Q — закрыть, x в заголовке — тоже закрыть.",
                     ToolTipIcon.Info);
 
-                this.hotkeys = new HotkeyWindow(this.Toggle, () => Close());
+                this.hotkeys = new HotkeyWindow(this.Toggle, () => Close(), () => this.app.ToggleSettings());
             }
 
             /// <summary>Closes the message loop and with it the application.</summary>
@@ -187,11 +190,13 @@ namespace CampaignHelperOverlay
             private const int WmHotkey = 0x0312;
             private readonly Action onToggle;
             private readonly Action onQuit;
+            private readonly Action onSettings;
 
-            public HotkeyWindow(Action onToggle, Action onQuit)
+            public HotkeyWindow(Action onToggle, Action onQuit, Action onSettings)
             {
                 this.onToggle = onToggle;
                 this.onQuit = onQuit;
+                this.onSettings = onSettings;
 
                 this.CreateHandle(new CreateParams
                 {
@@ -201,6 +206,7 @@ namespace CampaignHelperOverlay
 
                 RegisterHotKey(this.Handle, HotkeyToggle, ModControl | ModAlt, VkH);
                 var ok = RegisterHotKey(this.Handle, HotkeyQuit, ModControl | ModAlt, VkQ);
+                RegisterHotKey(this.Handle, HotkeySettings, ModControl | ModAlt, VkS);
                 try
                 {
                     var dir = Path.Join(AppContext.BaseDirectory, "config", "logs");

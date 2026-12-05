@@ -18,7 +18,7 @@ namespace CampaignHelperOverlay
     ///     Standalone overlay: campaign bonuses of Acts 1-4 and the vendor regex button.
     ///     Everything is derived from Client.txt; the game memory is never touched.
     /// </summary>
-    public sealed class OverlayApp : Overlay
+    public sealed partial class OverlayApp : Overlay
     {
         private static readonly Vector4 Gold = new(0.95f, 0.92f, 0.75f, 1f);
         private static readonly Vector4 Grey = new(0.55f, 0.55f, 0.60f, 1f);
@@ -50,6 +50,8 @@ namespace CampaignHelperOverlay
         private bool fontApplied;
         private double lastFrameAt;
         private double nextLogProbeAt;
+        private double chatAt;
+        private string chatCommand = string.Empty;
         private bool loggedNoLog;
         private bool trackStarted;
         private readonly object pumpLock = new();
@@ -148,11 +150,17 @@ namespace CampaignHelperOverlay
             }
 
             this.TickPaste();
+            this.TickChat();
             this.DrawMainWindow();
 
             if (this.state.Act == 4 && !this.state.InInterlude)
             {
                 this.DrawIslandsWindow();
+            }
+
+            if (this.showSettings)
+            {
+                this.DrawSettingsWindow();
             }
 
             this.SaveIfPending();
@@ -316,21 +324,32 @@ namespace CampaignHelperOverlay
                         ImGui.SetTooltip($"{entry.Zone} / {entry.Source}");
                     }
 
-                    ImGui.SameLine();
-                    ImGui.PushStyleColor(ImGuiCol.Text, isDone ? Grey : White);
-                    ImGui.TextUnformatted(entry.Bonus);
-                    ImGui.PopStyleColor();
-
-                    if (ImGui.IsItemHovered())
+                    if (this.settings.ShowBonusText)
                     {
-                        ImGui.SetTooltip($"{entry.Zone} / {entry.Source}");
+                        ImGui.SameLine();
+                        ImGui.PushStyleColor(ImGuiCol.Text, isDone ? Grey : White);
+                        ImGui.TextUnformatted(entry.Bonus);
+                        ImGui.PopStyleColor();
+
+                        if (ImGui.IsItemHovered())
+                        {
+                            ImGui.SetTooltip($"{entry.Zone} / {entry.Source}");
+                        }
                     }
 
-                    if (entry.Bonus.Length < 24)
+                    if (this.settings.ShowZone)
                     {
                         ImGui.SameLine();
                         ImGui.PushStyleColor(ImGuiCol.Text, isDone ? Grey : new Vector4(0.62f, 0.66f, 0.74f, 1f));
                         ImGui.TextUnformatted(entry.Zone);
+                        ImGui.PopStyleColor();
+                    }
+
+                    if (this.settings.ShowBoss)
+                    {
+                        ImGui.SameLine();
+                        ImGui.PushStyleColor(ImGuiCol.Text, isDone ? Grey : new Vector4(0.58f, 0.58f, 0.62f, 1f));
+                        ImGui.TextUnformatted(entry.Source);
                         ImGui.PopStyleColor();
                     }
                 }
@@ -467,6 +486,11 @@ namespace CampaignHelperOverlay
 
         private void DrawStatsRow()
         {
+            if (!this.settings.ShowButton)
+            {
+                return;
+            }
+
             var style = ImGui.GetStyle();
             var deaths = $"смерти: {this.state.Deaths}";
             var deathsWidth = ImGui.CalcTextSize(deaths).X;

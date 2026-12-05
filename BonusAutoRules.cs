@@ -63,10 +63,13 @@ namespace CampaignHelperOverlay
             new("has received 30% increased Life Recovery from [Flask", NoAreas, "a4_goddess"),
             new("has received 30% increased Mana Recovery from [Flask", NoAreas, "a4_goddess"),
 
-            // Halls of the Dead tattoos: +5 to one attribute.
-            new("has received +5 to [Dexterity|Dexterity]", new[] { "G4_4_2" }, "a4_tattoos"),
-            new("has received +5 to [Intelligence|Intelligence]", new[] { "G4_4_2" }, "a4_tattoos"),
-            new("has received +5 to [Strength|Strength]", new[] { "G4_4_2" }, "a4_tattoos"),
+            // Halls of the Dead: three separate pillars, each one res or its attribute.
+            new("has received +5 to [Intelligence|Intelligence]", new[] { "G4_4_2" }, "a4_tattoo_cold"),
+            new("has received +5% to [Resistances|Cold Resistance]", new[] { "G4_4_2" }, "a4_tattoo_cold"),
+            new("has received +5 to [Strength|Strength]", new[] { "G4_4_2" }, "a4_tattoo_fire"),
+            new("has received +5% to [Resistances|Fire Resistance]", new[] { "G4_4_2" }, "a4_tattoo_fire"),
+            new("has received +5 to [Dexterity|Dexterity]", new[] { "G4_4_2" }, "a4_tattoo_lightning"),
+            new("has received +5% to [Resistances|Lightning Resistance]", new[] { "G4_4_2" }, "a4_tattoo_lightning"),
 
             // ---- "2 Weapon Set Passive Skill Points" is shared: every rule needs its area ----
             new("You have received 2 Weapon Set Passive Skill Points", new[] { "G1_11" }, "a1_crowbell"),

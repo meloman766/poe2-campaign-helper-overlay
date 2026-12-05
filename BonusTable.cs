@@ -59,7 +59,9 @@ namespace CampaignHelperOverlay
             new() { Id = "a4_hartlin", Act = 4, Zone = "Journey's End", Source = "Captain Hartlin → Freya", Bonus = "+2 WSP" },
             new() { Id = "a4_shark", Act = 4, Zone = "Whakapanu Island", Source = "Great White One + Shark Fin → Kaimana", Bonus = "защита (выбор)" },
             new() { Id = "a4_navali", Act = 4, Zone = "Eye of Hinekora", Source = "Navali's Rest", Bonus = "+5% маны" },
-            new() { Id = "a4_tattoos", Act = 4, Zone = "Halls of the Dead", Source = "Ancestral Tattoos", Bonus = "3 выбора: res/attr" },
+            new() { Id = "a4_tattoo_cold", Act = 4, Zone = "Halls of the Dead", Source = "столб 1: Cold res / Int", Bonus = "+5% холода или +5 Int" },
+            new() { Id = "a4_tattoo_fire", Act = 4, Zone = "Halls of the Dead", Source = "столб 2: Fire res / Str", Bonus = "+5% огня или +5 Str" },
+            new() { Id = "a4_tattoo_lightning", Act = 4, Zone = "Halls of the Dead", Source = "столб 3: Lightning res / Dex", Bonus = "+5% молнии или +5 Dex" },
             new() { Id = "a4_yama", Act = 4, Zone = "Halls of the Dead", Source = "Yama the White", Bonus = "+2 WSP" },
             new() { Id = "a4_goddess", Act = 4, Zone = "Abandoned Prison", Source = "Goddess of Justice", Bonus = "фласки (выбор)" },
 
