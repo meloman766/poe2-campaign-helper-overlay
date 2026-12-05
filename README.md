@@ -1,5 +1,13 @@
 # CampaignHelperOverlay — PoE2
 
+[![release](https://img.shields.io/github/v/release/meloman766/poe2-campaign-helper-overlay?label=release)](https://github.com/meloman766/poe2-campaign-helper-overlay/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/meloman766/poe2-campaign-helper-overlay/total?label=downloads)](https://github.com/meloman766/poe2-campaign-helper-overlay/releases)
+[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue)](#)
+
+## ➡ [Скачать последнюю версию](https://github.com/meloman766/poe2-campaign-helper-overlay/releases/latest) ⬅
+
+Архив `CampaignHelperOverlay-vX.Y.Z-win-x64.zip`: распаковать и запустить `CampaignHelperOverlay.exe`. .NET ставить не нужно.
+
 Самостоятельный оверлей для Path of Exile 2: **бонусы актов 1–4**, **острова акта 4**, **уровень персонажа относительно локации**, **счётчик смертей** и **кнопка regex** для поиска у вендора.
 
 Запускается одним `.exe`. **Память игры не читается вообще** — всё берётся из `Client.txt`:
@@ -14,7 +22,8 @@
 
 ## Запуск
 
-1. Запустить `CampaignHelperOverlay.exe` (игру можно запускать в любом порядке).
+1. Скачать архив из релиза, распаковать в любую папку.
+2. Запустить `CampaignHelperOverlay.exe` (игру можно запускать в любом порядке).
 2. Оверлей сам найдёт `Client.txt` рядом с игрой или в типовых папках Steam.
 3. `Ctrl+Alt+H` — показать/скрыть. В трее есть меню: показать/скрыть, скопировать regex, выход.
 
