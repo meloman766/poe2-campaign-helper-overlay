@@ -33,7 +33,16 @@ namespace CampaignHelperOverlay
                 // shutting down anyway
             }
 
-            Application.ExitThread();
+            try
+            {
+                Lifecycle.BeforeExit?.Invoke();
+            }
+            catch
+            {
+            }
+
+            // The render loop runs on its own thread, so end the process explicitly.
+            Environment.Exit(0);
         }
 
         [STAThread]
@@ -53,6 +62,31 @@ namespace CampaignHelperOverlay
             Directory.CreateDirectory(configDir);
             var settingsPath = Path.Join(configDir, "settings.json");
 
+            Directory.CreateDirectory(Path.Join(configDir, "logs"));
+            File.AppendAllText(
+                Path.Join(configDir, "logs", "campaignhelperoverlay.log"),
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [INFO] process start pid={Environment.ProcessId}{Environment.NewLine}");
+
+            var selftestAt = -1;
+            for (var i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--selftest-exit" && int.TryParse(args[i + 1], out var seconds))
+                {
+                    selftestAt = seconds;
+                }
+            }
+
+            if (selftestAt >= 0)
+            {
+                new Thread(() =>
+                {
+                    Thread.Sleep(TimeSpan.FromSeconds(selftestAt));
+                    ExitApp();
+                })
+                {
+                    IsBackground = true,
+                }.Start();
+            }
             var app = new OverlayApp(settingsPath);
 
             var renderThread = new Thread(() =>
@@ -75,6 +109,7 @@ namespace CampaignHelperOverlay
 
             using var tray = new TrayContext(app);
             Lifecycle.ExitRequested = tray.Close;
+            Lifecycle.BeforeExit = app.Shutdown;
 
             try
             {
@@ -165,7 +200,17 @@ namespace CampaignHelperOverlay
                 });
 
                 RegisterHotKey(this.Handle, HotkeyToggle, ModControl | ModAlt, VkH);
-                RegisterHotKey(this.Handle, HotkeyQuit, ModControl | ModAlt, VkQ);
+                var ok = RegisterHotKey(this.Handle, HotkeyQuit, ModControl | ModAlt, VkQ);
+                try
+                {
+                    var dir = Path.Join(AppContext.BaseDirectory, "config", "logs");
+                    Directory.CreateDirectory(dir);
+                    File.AppendAllText(Path.Join(dir, "campaignhelperoverlay.log"),
+                        $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [INFO] hotkey quit registered={ok} err={Marshal.GetLastWin32Error()}{Environment.NewLine}");
+                }
+                catch
+                {
+                }
             }
 
             public void Destroy()
@@ -211,5 +256,8 @@ namespace CampaignHelperOverlay
     {
         /// <summary>Gets or sets the callback that closes the message loop.</summary>
         public static Action? ExitRequested { get; set; }
+
+        /// <summary>Gets or sets the callback that runs before the process ends.</summary>
+        public static Action? BeforeExit { get; set; }
     }
 }
