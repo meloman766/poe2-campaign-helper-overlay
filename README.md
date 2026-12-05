@@ -20,6 +20,16 @@
 | бонусы | `: <ник> has received +10% to [Resistances|Cold Resistance].` |
 | острова акта 4 | id зоны из того же `Generating level` |
 
+## Скриншоты
+
+Окно бонусов и панель островов акта 4:
+
+![Окно бонусов](docs/screenshots/window.png)
+![Острова](docs/screenshots/islands.png)
+
+Настройки (ПКМ по иконке в трее или `Ctrl+Alt+S`):
+
+![Настройки](docs/screenshots/settings.png)
 ## Запуск
 
 1. Скачать архив из релиза, распаковать в любую папку.
