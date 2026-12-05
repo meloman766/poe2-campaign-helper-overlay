@@ -316,7 +316,9 @@ namespace CampaignHelperOverlay
                 Add($"\\d {elementalString}.+da", 55, "elemental damage");
             }
 
-            Mod(s.PhysicalDamage, "ph.*da", 54, "physical damage");
+            // "ph.*da" matched the weapon property line "Physical Damage: 12-24", i.e. every bow.
+            // The mods read "Adds 4 to 8 Physical Damage" and "35% increased Physical Damage".
+            Mod(s.PhysicalDamage, "(to \\d+ ph|d ph).*dam", 54, "physical damage (мод)");
             Mod(s.SpellDamage, "ell.*ge$", 53, "spell damage");
 
             var attributes = new List<string>();

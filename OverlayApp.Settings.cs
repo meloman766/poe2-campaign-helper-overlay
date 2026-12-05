@@ -61,7 +61,7 @@ namespace CampaignHelperOverlay
             var limit = RegexBuilder.LimitFor(v);
 
             ImGui.TextDisabled("Строка поиска собирается из галочек ниже.");
-            ImGui.Text($"Результат ({built.Regex.Length}/{limit}):");
+            ImGui.Text($"Результат ({built.Regex.Length}/{limit}, {(v.OrMode ? "ИЛИ" : "И")}):");
             ImGui.SameLine();
             ImGui.PushStyleColor(ImGuiCol.Text, built.Regex.Length == 0 ? new Vector4(1f, 0.42f, 0.38f, 1f) : new Vector4(0.55f, 0.95f, 0.55f, 1f));
             ImGui.TextWrapped(built.Regex.Length == 0 ? "(пусто)" : built.Regex);
@@ -101,7 +101,9 @@ namespace CampaignHelperOverlay
             ImGui.SetNextItemWidth(300f);
             ImGui.InputText("Client.txt (пусто = авто)", ref this.settings.LogPath, 260);
 
-            ImGui.Checkbox("OR вместо AND", ref v.OrMode);
+            ImGui.Checkbox("ИЛИ вместо И", ref v.OrMode);
+            ImGui.SameLine();
+            ImGui.TextDisabled(v.OrMode ? "(любой из терминов)" : "(все термины сразу)");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(120f);
             ImGui.DragInt("Лимит символов", ref v.MaxLength, 5f, RegexBuilder.LegacyMaxLength, RegexBuilder.DefaultMaxLength);
