@@ -29,6 +29,7 @@ namespace CampaignHelperOverlay
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private readonly Settings settings;
+        private string progressOwner = string.Empty;
 
         /// <summary>Initializes a new instance of the <see cref="LogState"/> class.</summary>
         /// <param name="settings">Settings that receive the progress.</param>
@@ -55,9 +56,87 @@ namespace CampaignHelperOverlay
         /// <summary>Gets a value indicating whether anything changed that should be saved.</summary>
         public bool Dirty { get; private set; }
 
+        /// <summary>Gets the collected bonus ids of the current character.</summary>
+        public List<string> CurrentBonuses { get; private set; } = new();
+
+        /// <summary>Gets the visited island ids of the current character.</summary>
+        public List<string> CurrentIslands { get; private set; } = new();
+
         /// <summary>Gets the death count of the current character.</summary>
         public int Deaths => this.settings.Deaths.TryGetValue(this.Character ?? string.Empty, out var value) ? value : 0;
 
+        /// <summary>
+        ///     Binds progress to the character name. The old build kept one global list, so it is moved
+        ///     into the bucket of whoever is active now.
+        /// </summary>
+        public void EnsureOwner()
+        {
+            var key = string.IsNullOrEmpty(this.Character) ? "unknown" : this.Character;
+            if (key == this.progressOwner)
+            {
+                return;
+            }
+
+            var bonuses = this.settings.BonusByCharacter;
+            var islands = this.settings.IslandsByCharacter;
+
+            if (!bonuses.TryGetValue(key, out var bonusList))
+            {
+                bonusList = new List<string>();
+                bonuses[key] = bonusList;
+            }
+
+            if (!islands.TryGetValue(key, out var islandList))
+            {
+                islandList = new List<string>();
+                islands[key] = islandList;
+            }
+
+            // The old global lists are parked under "legacy" so they cannot leak into a new character.
+            if (this.settings.DoneBonuses is { Count: > 0 } legacyBonuses)
+            {
+                var legacyKey = "legacy";
+                if (!bonuses.TryGetValue(legacyKey, out var legacyBucket))
+                {
+                    legacyBucket = new List<string>();
+                    bonuses[legacyKey] = legacyBucket;
+                }
+
+                foreach (var id in legacyBonuses)
+                {
+                    if (!legacyBucket.Contains(id))
+                    {
+                        legacyBucket.Add(id);
+                    }
+                }
+
+                this.settings.DoneBonuses = new List<string>();
+            }
+
+            if (this.settings.DoneIslands is { Count: > 0 } legacyIslands)
+            {
+                var legacyKey = "legacy";
+                if (!islands.TryGetValue(legacyKey, out var legacyBucket))
+                {
+                    legacyBucket = new List<string>();
+                    islands[legacyKey] = legacyBucket;
+                }
+
+                foreach (var id in legacyIslands)
+                {
+                    if (!legacyBucket.Contains(id))
+                    {
+                        legacyBucket.Add(id);
+                    }
+                }
+
+                this.settings.DoneIslands = new List<string>();
+            }
+
+            this.CurrentBonuses = bonusList;
+            this.CurrentIslands = islandList;
+            this.progressOwner = key;
+        }
         /// <summary>Consumes one log line.</summary>
         public void Process(string line)
         {
@@ -78,6 +157,7 @@ namespace CampaignHelperOverlay
             {
                 this.Character = levelUp.Groups["name"].Value.Trim();
                 this.CharacterLevel = int.Parse(levelUp.Groups["level"].Value);
+                this.EnsureOwner();
                 return;
             }
 
@@ -87,6 +167,7 @@ namespace CampaignHelperOverlay
                 this.settings.Deaths.TryGetValue(slain, out var current);
                 this.settings.Deaths[slain] = current + 1;
                 this.Dirty = true;
+                this.EnsureOwner();
                 return;
             }
 
@@ -94,18 +175,21 @@ namespace CampaignHelperOverlay
             {
                 this.settings.Deaths[this.Character] = reported;
                 this.Dirty = true;
+                this.EnsureOwner();
                 return;
             }
 
             if (BonusAutoRules.TryParseCharacter(line, out var rewardOwner))
             {
                 this.Character = rewardOwner;
+                this.EnsureOwner();
             }
 
             var bonusId = BonusAutoRules.Match(line, this.AreaId);
-            if (bonusId != null && !this.settings.DoneBonuses.Contains(bonusId))
+            this.EnsureOwner();
+            if (bonusId != null && !this.CurrentBonuses.Contains(bonusId))
             {
-                this.settings.DoneBonuses.Add(bonusId);
+                this.CurrentBonuses.Add(bonusId);
                 this.Dirty = true;
             }
         }
@@ -187,6 +271,7 @@ namespace CampaignHelperOverlay
                 this.AreaId = areaId;
                 this.AreaLevel = areaLevel;
                 this.ApplyArea(areaId);
+                this.EnsureOwner();
             }
             catch
             {
@@ -228,9 +313,10 @@ namespace CampaignHelperOverlay
             }
 
             var island = IslandTable.Match(areaId);
-            if (island != null && !this.settings.DoneIslands.Contains(island.Id))
+            this.EnsureOwner();
+            if (island != null && !this.CurrentIslands.Contains(island.Id))
             {
-                this.settings.DoneIslands.Add(island.Id);
+                this.CurrentIslands.Add(island.Id);
                 this.Dirty = true;
             }
         }

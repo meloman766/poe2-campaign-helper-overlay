@@ -18,6 +18,9 @@
     <Compile Include="..\BonusAutoRules.cs" Link="BonusAutoRules.cs" />
     <Compile Include="..\DeathTracker.cs" Link="DeathTracker.cs" />
     <Compile Include="..\IslandTable.cs" Link="IslandTable.cs" />
+    <Compile Include="..\Settings.cs" Link="Settings.cs" />
+    <Compile Include="..\LogState.cs" Link="LogState.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
 </Project>

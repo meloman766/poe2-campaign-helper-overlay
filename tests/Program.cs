@@ -313,6 +313,22 @@ namespace RegexChecks
             Check(BonusAutoRules.Match(Str, "G4_4_2") == "a4_tattoo_fire", "Str pillar not mapped");
             Check(BonusAutoRules.Match(Dex, "G4_4_2") == "a4_tattoo_lightning", "Dex pillar not mapped");
             Check(BonusAutoRules.Match(Int, "G2_6") == null, "attribute outside Halls of the Dead must not map");
+            // ---- per-character progress ----
+            Console.WriteLine("progress:");
+            var settings = new Settings();
+            settings.DoneBonuses.Add("a1_beira");
+            var logState = new LogState(settings);
+            logState.EnsureOwner();  // legacy lists are parked under "legacy"
+            Check(settings.BonusByCharacter.ContainsKey("legacy"), "legacy bucket was not created");
+            Check(!logState.CurrentBonuses.Contains("a1_beira"), "legacy ticks must not leak into the active character");
+            Check(settings.DoneBonuses.Count == 0, "legacy list should be cleared after migration");
+
+            logState.Process("2026/12/05 22:00:00 1 1 [INFO Client 1] : NewChar has been slain.");
+            Check(logState.CurrentBonuses.Count == 0, $"new character must start with an empty list, got {logState.CurrentBonuses.Count}");
+            Check(settings.BonusByCharacter.ContainsKey("NewChar"), "bucket for the new character was not created");
+
+            logState.Process("2026/12/05 22:00:01 1 1 [INFO Client 1] : NewChar has received +10% to [Resistances|Cold Resistance].");
+            Check(logState.CurrentBonuses.Contains("a1_beira"), "reward was not written into the new character's bucket");
             Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : $"{failures} CHECK(S) FAILED");
             return failures == 0 ? 0 : 1;
         }

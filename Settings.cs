@@ -54,6 +54,12 @@ namespace CampaignHelperOverlay
         /// <summary>Gets the ids of collected bonuses.</summary>
         public List<string> DoneBonuses = new();
 
+        /// <summary>Gets the collected bonus ids per character.</summary>
+        public Dictionary<string, List<string>> BonusByCharacter = new();
+
+        /// <summary>Gets the visited island ids per character.</summary>
+        public Dictionary<string, List<string>> IslandsByCharacter = new();
+
         /// <summary>Gets the ids of visited Act 4 islands.</summary>
         public List<string> DoneIslands = new();
 
@@ -75,6 +81,8 @@ namespace CampaignHelperOverlay
                     {
                         loaded.Vendor ??= new VendorSettings();
                         loaded.DoneBonuses ??= new List<string>();
+                        loaded.BonusByCharacter ??= new Dictionary<string, List<string>>();
+                        loaded.IslandsByCharacter ??= new Dictionary<string, List<string>>();
                         loaded.DoneIslands ??= new List<string>();
                         loaded.Deaths ??= new Dictionary<string, int>();
                         return loaded;

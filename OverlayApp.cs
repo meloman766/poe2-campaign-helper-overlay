@@ -237,7 +237,8 @@ namespace CampaignHelperOverlay
         {
             var act = this.state.Act;
             var entries = BonusTable.ForAct(act);
-            var done = this.settings.DoneBonuses;
+            this.state.EnsureOwner();
+            var done = this.state.CurrentBonuses;
             var scale = Math.Clamp(this.settings.FontScale, 0.6f, 1.2f);
 
             if (!this.settings.Placed)
@@ -523,7 +524,8 @@ namespace CampaignHelperOverlay
 
         private void DrawIslandsWindow()
         {
-            var visited = this.settings.DoneIslands;
+            this.state.EnsureOwner();
+            var visited = this.state.CurrentIslands;
             var position = new Vector2(this.settings.Position.X + this.mainSize.X + 6f, this.settings.Position.Y);
 
             ImGui.SetNextWindowPos(position, ImGuiCond.Always);
