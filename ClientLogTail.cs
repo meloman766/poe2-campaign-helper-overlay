@@ -60,9 +60,11 @@ namespace CampaignHelperOverlay
         {
             try
             {
-                using var stream = new FileStream(this.path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                var position = 0L;
+                var stream = new FileStream(this.path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 stream.Seek(0, SeekOrigin.End);
-                using var reader = new StreamReader(stream);
+                position = stream.Position;
+                var reader = new StreamReader(stream);
 
                 while (this.running)
                 {
@@ -70,6 +72,30 @@ namespace CampaignHelperOverlay
                     if (line == null)
                     {
                         Thread.Sleep(150);
+
+                        // The game recreates or rotates the log on restart: reopen so new lines are seen.
+                        try
+                        {
+                            var info = new FileInfo(this.path);
+                            if (!info.Exists || info.Length < position)
+                            {
+                                reader.Dispose();
+                                stream.Dispose();
+                                stream = new FileStream(this.path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                                stream.Seek(0, SeekOrigin.Begin);
+                                reader = new StreamReader(stream);
+                                position = 0;
+                            }
+                            else
+                            {
+                                position = stream.Position;
+                            }
+                        }
+                        catch
+                        {
+                            // keep the current handle on transient IO errors
+                        }
+
                         continue;
                     }
 
@@ -80,6 +106,7 @@ namespace CampaignHelperOverlay
                     }
 
                     this.lines.Enqueue(line);
+                    position = stream.Position;
                 }
             }
             catch

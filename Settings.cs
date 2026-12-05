@@ -18,6 +18,9 @@ namespace CampaignHelperOverlay
         /// <summary>Gets or sets a value indicating whether the position was stored already.</summary>
         public bool Placed { get; set; }
 
+        /// <summary>Gets or sets the render frame rate cap (30 is plenty for a checklist).</summary>
+        public int Fps { get; set; } = 30;
+
         /// <summary>Gets or sets the font scale of the windows.</summary>
         public float FontScale { get; set; } = 0.85f;
 

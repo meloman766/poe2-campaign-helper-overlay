@@ -10,6 +10,7 @@ namespace CampaignHelperOverlay
     using System.IO;
     using System.Linq;
     using System.Numerics;
+    using System.Threading;
     using ClickableTransparentOverlay;
     using ImGuiNET;
 
@@ -47,6 +48,11 @@ namespace CampaignHelperOverlay
         private List<string> dropped = new();
         private Vector2 mainSize = new(MainWidth, 200f);
         private bool fontApplied;
+        private double lastFrameAt;
+        private double nextLogProbeAt;
+        private bool loggedNoLog;
+        private bool trackStarted;
+        private readonly object pumpLock = new();
 
         /// <summary>Initializes a new instance of the <see cref="OverlayApp"/> class.</summary>
         /// <param name="settingsPath">Path to settings.json.</param>
@@ -60,6 +66,15 @@ namespace CampaignHelperOverlay
             this.lastRegex = RegexBuilder.Build(this.settings.Vendor);
 
             // Size can only be set after the render window exists, so leave the library default.
+            try
+            {
+                this.VSync = true;
+            }
+            catch (Exception ex)
+            {
+                this.log.Info($"vsync: {ex.Message}");
+            }
+
 
             this.log.Info($"start: settings '{settingsPath}'");
         }
@@ -78,18 +93,31 @@ namespace CampaignHelperOverlay
         /// <summary>Starts reading the client log.</summary>
         public void StartTracking()
         {
+            if (this.trackStarted)
+            {
+                return;
+            }
+
             var path = this.ResolveLogPath();
             if (string.IsNullOrEmpty(path))
             {
-                this.log.Info("log not found yet");
+                if (!this.loggedNoLog)
+                {
+                    this.loggedNoLog = true;
+                    this.log.Info("log not found yet, will keep probing every 2s");
+                }
+
                 return;
             }
+
+            this.loggedNoLog = false;
 
             this.state.PrimeFromHistory(path);
             this.tail = new ClientLogTail(path);
             this.tail.Start();
+            this.trackStarted = true;
             this.log.Info($"tracking '{path}' running={this.tail.Running} character='{this.state.Character}' " +
-                          $"level={this.state.CharacterLevel} deaths={this.state.Deaths}");
+                          $"level={this.state.CharacterLevel} deaths={this.state.Deaths} thread={Environment.CurrentManagedThreadId}");
         }
 
         /// <inheritdoc/>
@@ -128,8 +156,23 @@ namespace CampaignHelperOverlay
             }
 
             this.SaveIfPending();
+            this.LimitFrameRate();
         }
 
+        /// <summary>Caps the render loop at ~60 fps instead of letting it spin as fast as possible.</summary>
+        private void LimitFrameRate()
+        {
+            var fps = Math.Clamp(this.settings.Fps, 10, 144);
+            var frameMs = 1000.0 / fps;
+            var now = Now();
+            var elapsed = (now - this.lastFrameAt) * 1000.0;
+            this.lastFrameAt = now;
+
+            if (elapsed > 0 && elapsed < frameMs)
+            {
+                Thread.Sleep((int)Math.Max(1, frameMs - elapsed));
+            }
+        }
         /// <summary>Stops the log reader and saves the settings.</summary>
         public void Shutdown()
         {
@@ -153,9 +196,16 @@ namespace CampaignHelperOverlay
 
         private void PumpLog()
         {
+            lock (this.pumpLock)
+            {
             if (this.tail == null)
             {
-                this.StartTracking();
+                if (Now() >= this.nextLogProbeAt)
+                {
+                    this.nextLogProbeAt = Now() + 2.0d;
+                    this.StartTracking();
+                }
+
                 if (this.tail == null)
                 {
                     return;
@@ -171,6 +221,7 @@ namespace CampaignHelperOverlay
             if (this.state.Dirty)
             {
                 this.saveAt = Now() + 0.5d;
+            }
             }
         }
 

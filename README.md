@@ -78,6 +78,10 @@ dotnet publish -c Release -o dist        # single-file exe, self-contained
 dotnet run --project tests\RegexChecks.csproj -c Release   # проверки
 ```
 
+## Нагрузка
+
+Оверлей ограничен 30 кадрами в секунду (`Fps` в `config\settings.json`, 10–144). На 30 fps он занимает около **2,5% одного ядра** и ~175 МБ памяти. Поиск лога при закрытой игре — раз в 2 секунды, а не каждый кадр.
+
 ## Ограничения
 
 - Только акты 1–4; интерлюдии не отслеживаются.

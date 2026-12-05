@@ -7,21 +7,34 @@ namespace CampaignHelperOverlay
     using System;
     using System.Drawing;
     using System.IO;
+    using System.Runtime.InteropServices;
     using System.Threading;
     using System.Windows.Forms;
 
-    /// <summary>Entry point: starts the overlay, the tray icon and the global hotkey.</summary>
+    /// <summary>Entry point: starts the overlay, the tray icon and the global hotkeys.</summary>
     internal static class Program
     {
-        private const int HotkeyId = 0xC0DE;
-        private const int HotkeyQuitId = 0xC0DF;
+        private const int HotkeyToggle = 0xC0DE;
+        private const int HotkeyQuit = 0xC0DF;
         private const uint ModControl = 0x0002;
         private const uint ModAlt = 0x0001;
         private const uint VkH = 0x48;
         private const uint VkQ = 0x51;
 
-        /// <summary>Closes the application from the overlay thread.</summary>
-        public static void ExitApp() => Application.Exit();
+        /// <summary>Closes the application from any thread.</summary>
+        public static void ExitApp()
+        {
+            try
+            {
+                Lifecycle.ExitRequested?.Invoke();
+            }
+            catch
+            {
+                // shutting down anyway
+            }
+
+            Application.ExitThread();
+        }
 
         [STAThread]
         private static void Main(string[] args)
@@ -60,33 +73,38 @@ namespace CampaignHelperOverlay
 
             renderThread.Start();
 
-            using var form = new TrayForm(app);
-            Application.Run(form);
+            using var tray = new TrayContext(app);
+            Lifecycle.ExitRequested = tray.Close;
 
-            app.Shutdown();
+            try
+            {
+                Application.Run(tray);
+            }
+            finally
+            {
+                app.Shutdown();
+            }
         }
 
-        /// <summary>Hidden window that owns the tray icon and the global hotkey.</summary>
-        private sealed class TrayForm : Form
+        /// <summary>
+        ///     Tray icon plus a message-only window that owns the global hotkeys.
+        ///     No visible form is involved, so nothing can close the message loop by accident.
+        /// </summary>
+        private sealed class TrayContext : ApplicationContext
         {
             private readonly OverlayApp app;
             private readonly NotifyIcon tray;
+            private readonly HotkeyWindow hotkeys;
 
-            public TrayForm(OverlayApp app)
+            public TrayContext(OverlayApp app)
             {
                 this.app = app;
-
-                this.FormBorderStyle = FormBorderStyle.None;
-                this.ShowInTaskbar = false;
-                this.WindowState = FormWindowState.Minimized;
-                this.Opacity = 0;
-                this.Size = new Size(1, 1);
 
                 var menu = new ContextMenuStrip();
                 menu.Items.Add("Показать / скрыть  (Ctrl+Alt+H)", null, (_, _) => this.Toggle());
                 menu.Items.Add("Скопировать regex", null, (_, _) => this.app.RequestRegex());
                 menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Выход  (Ctrl+Alt+Q)", null, (_, _) => ExitApp());
+                menu.Items.Add("Выход  (Ctrl+Alt+Q)", null, (_, _) => Close());
 
                 this.tray = new NotifyIcon
                 {
@@ -102,32 +120,15 @@ namespace CampaignHelperOverlay
                     "CampaignHelperOverlay",
                     "Ctrl+Alt+H — показать/скрыть, Ctrl+Alt+Q — закрыть, x в заголовке — тоже закрыть.",
                     ToolTipIcon.Info);
+
+                this.hotkeys = new HotkeyWindow(this.Toggle, () => Close());
             }
 
-            protected override void OnHandleCreated(EventArgs e)
+            /// <summary>Closes the message loop and with it the application.</summary>
+            public void Close()
             {
-                base.OnHandleCreated(e);
-                RegisterHotKey(this.Handle, HotkeyId, ModControl | ModAlt, VkH);
-                RegisterHotKey(this.Handle, HotkeyQuitId, ModControl | ModAlt, VkQ);
-            }
-
-            protected override void WndProc(ref Message m)
-            {
-                const int WmHotkey = 0x0312;
-                if (m.Msg == WmHotkey)
-                {
-                    switch (m.WParam.ToInt32())
-                    {
-                        case HotkeyId:
-                            this.Toggle();
-                            return;
-                        case HotkeyQuitId:
-                            ExitApp();
-                            return;
-                    }
-                }
-
-                base.WndProc(ref m);
+                this.Dispose();
+                this.ExitThread();
             }
 
             protected override void Dispose(bool disposing)
@@ -136,23 +137,79 @@ namespace CampaignHelperOverlay
                 {
                     this.tray.Visible = false;
                     this.tray.Dispose();
-                    UnregisterHotKey(this.Handle, HotkeyId);
-                    UnregisterHotKey(this.Handle, HotkeyQuitId);
+                    this.hotkeys.Destroy();
                 }
 
                 base.Dispose(disposing);
             }
 
-            private void Toggle()
+            private void Toggle() => this.app.Visible = !this.app.Visible;
+        }
+
+        /// <summary>Message-only window used to receive WM_HOTKEY.</summary>
+        private sealed class HotkeyWindow : NativeWindow
+        {
+            private const int WmHotkey = 0x0312;
+            private readonly Action onToggle;
+            private readonly Action onQuit;
+
+            public HotkeyWindow(Action onToggle, Action onQuit)
             {
-                this.app.Visible = !this.app.Visible;
+                this.onToggle = onToggle;
+                this.onQuit = onQuit;
+
+                this.CreateHandle(new CreateParams
+                {
+                    Caption = "CampaignHelperOverlayHotkeys",
+                    Parent = new IntPtr(-3), // HWND_MESSAGE
+                });
+
+                RegisterHotKey(this.Handle, HotkeyToggle, ModControl | ModAlt, VkH);
+                RegisterHotKey(this.Handle, HotkeyQuit, ModControl | ModAlt, VkQ);
             }
 
-            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            public void Destroy()
+            {
+                if (this.Handle == IntPtr.Zero)
+                {
+                    return;
+                }
+
+                UnregisterHotKey(this.Handle, HotkeyToggle);
+                UnregisterHotKey(this.Handle, HotkeyQuit);
+                this.DestroyHandle();
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WmHotkey)
+                {
+                    switch (m.WParam.ToInt32())
+                    {
+                        case HotkeyToggle:
+                            this.onToggle();
+                            return;
+                        case HotkeyQuit:
+                            this.onQuit();
+                            return;
+                    }
+                }
+
+                base.WndProc(ref m);
+            }
+
+            [DllImport("user32.dll")]
             private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 
-            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            [DllImport("user32.dll")]
             private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         }
+    }
+
+    /// <summary>Holds the action that ends the application.</summary>
+    internal static class Lifecycle
+    {
+        /// <summary>Gets or sets the callback that closes the message loop.</summary>
+        public static Action? ExitRequested { get; set; }
     }
 }
