@@ -100,6 +100,11 @@ namespace CampaignHelperOverlay
 
             ImGui.SetNextItemWidth(300f);
             ImGui.InputText("Client.txt (пусто = авто)", ref this.settings.LogPath, 260);
+            ImGui.InputText("Имя персонажа (пусто = из лога)", ref this.settings.CharacterOverride, 64);
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                this.state.ForceCharacter(this.settings.CharacterOverride);
+            }
 
             ImGui.Checkbox("ИЛИ вместо И", ref v.OrMode);
             ImGui.SameLine();

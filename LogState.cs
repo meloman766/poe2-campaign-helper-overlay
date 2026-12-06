@@ -31,6 +31,9 @@ namespace CampaignHelperOverlay
         private readonly Settings settings;
         private string progressOwner = string.Empty;
 
+        /// <summary>Gets a value indicating whether the character name was seen in this session.</summary>
+        public bool CharacterVerified { get; private set; }
+
         /// <summary>Initializes a new instance of the <see cref="LogState"/> class.</summary>
         /// <param name="settings">Settings that receive the progress.</param>
         public LogState(Settings settings) => this.settings = settings;
@@ -71,7 +74,7 @@ namespace CampaignHelperOverlay
         /// </summary>
         public void EnsureOwner()
         {
-            var key = string.IsNullOrEmpty(this.Character) ? "unknown" : this.Character;
+            var key = this.CharacterVerified && !string.IsNullOrEmpty(this.Character) ? this.Character : "unknown";
             if (key == this.progressOwner)
             {
                 return;
@@ -169,6 +172,18 @@ namespace CampaignHelperOverlay
                 }
             }
         }
+        /// <summary>Forces the character name (settings override) and marks it verified.</summary>
+        public void ForceCharacter(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+
+            this.Character = name.Trim();
+            this.CharacterVerified = true;
+            this.EnsureOwner();
+        }
         /// <summary>Consumes one log line.</summary>
         public void Process(string line)
         {
@@ -196,6 +211,7 @@ namespace CampaignHelperOverlay
             if (BonusAutoRules.TryParseCharacterHint(line, out var hintOwner))
             {
                 this.Character = hintOwner;
+                this.CharacterVerified = true;
                 this.EnsureOwner();
             }
 
@@ -308,6 +324,7 @@ namespace CampaignHelperOverlay
 
                 if (!string.IsNullOrEmpty(character))
                 {
+                    // History only suggests the name; the session has to confirm it.
                     this.Character = character;
                     this.CharacterLevel = level;
                 }

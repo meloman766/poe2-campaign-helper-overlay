@@ -51,6 +51,9 @@ namespace CampaignHelperOverlay
         /// <summary>Gets or sets the explicit Client.txt path (empty = auto-detect).</summary>
         public string LogPath = string.Empty;
 
+        /// <summary>Gets or sets a forced character name (empty = detect from the log).</summary>
+        public string CharacterOverride = string.Empty;
+
         /// <summary>Gets the ids of collected bonuses.</summary>
         public List<string> DoneBonuses = new();
 

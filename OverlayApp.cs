@@ -65,6 +65,7 @@ namespace CampaignHelperOverlay
             // DiagnosticLog adds its own "config/logs" below the directory it is given.
             this.log = new DiagnosticLog(AppContext.BaseDirectory) { Enabled = true };
             this.state = new LogState(this.settings);
+            this.state.ForceCharacter(this.settings.CharacterOverride);
             this.lastRegex = RegexBuilder.Build(this.settings.Vendor);
 
             // Size can only be set after the render window exists, so leave the library default.
