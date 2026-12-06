@@ -28,6 +28,11 @@ namespace CampaignHelperOverlay
         private static readonly Regex CharacterRegex =
             new("\\] : (?<name>.+?) has received ", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+        /// <summary>Every log line that names the player: level up, reward or death.</summary>
+        private static readonly Regex CharacterHintRegex = new(
+            "\\] : (?<name>.+?) (?:\\(.+?\\) is now level \\d+|has received|has been slain)",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
         private static readonly string[] NoAreas = Array.Empty<string>();
 
         private sealed record Rule(string Needle, string[] Areas, string BonusId);
@@ -106,6 +111,24 @@ namespace CampaignHelperOverlay
             return areaId.Length > 0;
         }
 
+        /// <summary>Parses the character name from any line that carries it.</summary>
+        public static bool TryParseCharacterHint(string line, out string character)
+        {
+            character = string.Empty;
+            if (string.IsNullOrEmpty(line) || !line.Contains("] : ", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var match = CharacterHintRegex.Match(line);
+            if (!match.Success)
+            {
+                return false;
+            }
+
+            character = match.Groups["name"].Value.Trim();
+            return character.Length > 0;
+        }
         /// <summary>Parses the character name from a reward line.</summary>
         public static bool TryParseCharacter(string line, out string character)
         {

@@ -133,9 +133,41 @@ namespace CampaignHelperOverlay
                 this.settings.DoneIslands = new List<string>();
             }
 
+            if (this.progressOwner == "unknown" && key != "unknown")
+            {
+                this.MergeInto("unknown", key);
+            }
+
             this.CurrentBonuses = bonusList;
             this.CurrentIslands = islandList;
             this.progressOwner = key;
+        }
+        /// <summary>Moves one bucket into another; used when the character name becomes known.</summary>
+        private void MergeInto(string from, string to)
+        {
+            if (this.settings.BonusByCharacter.Remove(from, out var oldBonuses) &&
+                this.settings.BonusByCharacter.TryGetValue(to, out var newBonuses))
+            {
+                foreach (var id in oldBonuses)
+                {
+                    if (!newBonuses.Contains(id))
+                    {
+                        newBonuses.Add(id);
+                    }
+                }
+            }
+
+            if (this.settings.IslandsByCharacter.Remove(from, out var oldIslands) &&
+                this.settings.IslandsByCharacter.TryGetValue(to, out var newIslands))
+            {
+                foreach (var id in oldIslands)
+                {
+                    if (!newIslands.Contains(id))
+                    {
+                        newIslands.Add(id);
+                    }
+                }
+            }
         }
         /// <summary>Consumes one log line.</summary>
         public void Process(string line)
@@ -159,6 +191,12 @@ namespace CampaignHelperOverlay
                 this.CharacterLevel = int.Parse(levelUp.Groups["level"].Value);
                 this.EnsureOwner();
                 return;
+            }
+
+            if (BonusAutoRules.TryParseCharacterHint(line, out var hintOwner))
+            {
+                this.Character = hintOwner;
+                this.EnsureOwner();
             }
 
             if (DeathTracker.TryParseSlain(line, out var slain))
@@ -254,9 +292,9 @@ namespace CampaignHelperOverlay
                         continue;
                     }
 
-                    if (BonusAutoRules.TryParseCharacter(line, out var rewardOwner))
+                    if (BonusAutoRules.TryParseCharacterHint(line, out var hint))
                     {
-                        character = rewardOwner;
+                        character = hint;
                     }
                 }
 

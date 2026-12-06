@@ -282,6 +282,8 @@ namespace CampaignHelperOverlay
 
             ImGui.TextColored(Gold, $"{doneInAct}/{entries.Count}");
             ImGui.SameLine();
+            ImGui.TextDisabled(string.IsNullOrEmpty(this.state.Character) ? "чар: ?" : $"чар: {this.state.Character}");
+            ImGui.SameLine();
             ImGui.TextDisabled($"всего {totalDone}/{BonusTable.All.Count}");
 
             this.DrawLevelRow();
