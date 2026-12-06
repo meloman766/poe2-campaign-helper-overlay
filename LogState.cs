@@ -251,6 +251,12 @@ namespace CampaignHelperOverlay
                         deaths.TryGetValue(slain, out var count);
                         deaths[slain] = count + 1;
                         character = slain;
+                        continue;
+                    }
+
+                    if (BonusAutoRules.TryParseCharacter(line, out var rewardOwner))
+                    {
+                        character = rewardOwner;
                     }
                 }
 
