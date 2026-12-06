@@ -329,6 +329,14 @@ namespace RegexChecks
 
             logState.Process("2026/12/05 22:00:01 1 1 [INFO Client 1] : NewChar has received +10% to [Resistances|Cold Resistance].");
             Check(logState.CurrentBonuses.Contains("a1_beira"), "reward was not written into the new character's bucket");
+            // config hint: last character mentioned in active_builds
+            var ini = System.IO.Path.GetTempFileName();
+            System.IO.File.WriteAllText(ini, "active_builds=[{\"character\":\"OldChar\",\"path\":\"a\"},{\"character\":\"NewChar\",\"path\":\"b\"}]");
+            var hintState = new LogState(new Settings());
+            hintState.LoadSuggestedFromConfig(ini);
+            Check(hintState.SuggestedCharacter == "NewChar", $"config hint wrong: '{hintState.SuggestedCharacter}'");
+            Check(!hintState.CharacterVerified, "a config hint must not verify the character");
+            System.IO.File.Delete(ini);
             Console.WriteLine(failures == 0 ? "ALL CHECKS PASSED" : $"{failures} CHECK(S) FAILED");
             return failures == 0 ? 0 : 1;
         }

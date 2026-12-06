@@ -34,6 +34,9 @@ namespace CampaignHelperOverlay
         /// <summary>Gets a value indicating whether the character name was seen in this session.</summary>
         public bool CharacterVerified { get; private set; }
 
+        /// <summary>Gets a hint name from the game config (not trusted for progress).</summary>
+        public string SuggestedCharacter { get; private set; } = string.Empty;
+
         /// <summary>Initializes a new instance of the <see cref="LogState"/> class.</summary>
         /// <param name="settings">Settings that receive the progress.</param>
         public LogState(Settings settings) => this.settings = settings;
@@ -170,6 +173,31 @@ namespace CampaignHelperOverlay
                         newIslands.Add(id);
                     }
                 }
+            }
+        }
+        /// <summary>
+        ///     Reads the last character mentioned in poe2_production_Config.ini (active_builds).
+        ///     Only a display hint: the file is not guaranteed to match the current character.
+        /// </summary>
+        public void LoadSuggestedFromConfig(string configPath)
+        {
+            try
+            {
+                if (!File.Exists(configPath))
+                {
+                    return;
+                }
+
+                var text = File.ReadAllText(configPath);
+                var matches = System.Text.RegularExpressions.Regex.Matches(text, "\"character\":\"(?<name>[^\"]+)\"");
+                if (matches.Count > 0)
+                {
+                    this.SuggestedCharacter = matches[matches.Count - 1].Groups["name"].Value.Trim();
+                }
+            }
+            catch
+            {
+                // a hint is optional
             }
         }
         /// <summary>Forces the character name (settings override) and marks it verified.</summary>

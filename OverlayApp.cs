@@ -66,6 +66,11 @@ namespace CampaignHelperOverlay
             this.log = new DiagnosticLog(AppContext.BaseDirectory) { Enabled = true };
             this.state = new LogState(this.settings);
             this.state.ForceCharacter(this.settings.CharacterOverride);
+            this.state.LoadSuggestedFromConfig(Path.Join(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                "My Games",
+                "Path of Exile 2",
+                "poe2_production_Config.ini"));
             this.lastRegex = RegexBuilder.Build(this.settings.Vendor);
 
             // Size can only be set after the render window exists, so leave the library default.
@@ -283,7 +288,10 @@ namespace CampaignHelperOverlay
 
             ImGui.TextColored(Gold, $"{doneInAct}/{entries.Count}");
             ImGui.SameLine();
-            ImGui.TextDisabled(string.IsNullOrEmpty(this.state.Character) ? "чар: ?" : $"чар: {this.state.Character}");
+            var shown = this.state.CharacterVerified
+                ? this.state.Character
+                : (string.IsNullOrEmpty(this.state.SuggestedCharacter) ? this.state.Character : this.state.SuggestedCharacter + "?");
+            ImGui.TextDisabled($"чар: {(string.IsNullOrEmpty(shown) ? "?" : shown)}");
             ImGui.SameLine();
             ImGui.TextDisabled($"всего {totalDone}/{BonusTable.All.Count}");
 
