@@ -3,7 +3,7 @@
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$version = '1.3.2'
+$version = '1.3.3'
 $out = Join-Path $root 'artifacts'
 $zip = Join-Path $out "CampaignHelperOverlay-v$version-win-x64.zip"
 
